@@ -144,11 +144,14 @@ check() {
     return $status
 }
 
+# Prints nothing when there is no Homebrew. That is not an error: a non-zero
+# status would end the script at brew_bin="$(find_brew)" (set -e).
 find_brew() {
     local b
     for b in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
         [ -x "$b" ] && { echo "$b"; return; }
     done
+    return 0
 }
 
 login_shell() {
@@ -207,6 +210,7 @@ install() {
     if [ -z "$brew_bin" ]; then
         NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
         brew_bin="$(find_brew)"
+        [ -n "$brew_bin" ] || { echo "Homebrew did not install, see above" >&2; exit 1; }
     fi
     eval "$("$brew_bin" shellenv)"
     # one failed entry should not stop the rest
