@@ -3,7 +3,7 @@
 # Rust stays with rustup, Python tools with uv.
 
 [tools]
-node = "22"
+node = "24"
 java = "temurin-26"
 bun = "latest"
 
