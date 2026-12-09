@@ -27,6 +27,9 @@ jobs:
           ./bootstrap.sh check
       - name: linking again changes nothing
         run: |
+          # the first run moved the runner's own ~/.bashrc aside; a second must not back up anything
+          backups() { find "$HOME" -maxdepth 3 -name '*.bak.*' | sort; }
+          before="$(backups)"
           ./bootstrap.sh link
           ./bootstrap.sh check
-          test -z "$(find "$HOME" -maxdepth 3 -name '*.bak.*' -print -quit)"
+          test "$(backups)" = "$before"
