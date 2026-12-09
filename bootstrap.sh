@@ -3,7 +3,7 @@
 #
 #   ./bootstrap.sh          everything: Homebrew, Brewfile, links, runtimes, ...
 #   ./bootstrap.sh link     only (re)create the symlinks
-#   ./bootstrap.sh check    list links that are missing or were replaced by files
+#   ./bootstrap.sh check    list links and includes that are missing or were replaced
 #   ./bootstrap.sh fonts    only install the fonts
 #
 # The manual steps (logins, permissions, apps outside Homebrew) are in SETUP.md.
@@ -18,7 +18,6 @@ links=(
     "shell/env                    .shell/.env"
     "shell/aliases                .shell/.aliases"
     "shell/funcs                  .shell/.funcs"
-    "ssh/config                   .ssh/config"
     "nvim                         .config/nvim"
     "ghostty/config               .config/ghostty/config"
     "zellij/config.kdl            .config/zellij/config.kdl"
@@ -103,20 +102,46 @@ install_fonts() {
     "$brew_bin" install --cask --quiet font-jetbrains-mono-nerd-font
 }
 
+# Is the shared git config included from ~/.gitconfig? (No pipe into grep -q:
+# with pipefail, git can die of SIGPIPE when grep leaves early.)
+git_included() {
+    grep -qxF "$dotfiles/git/gitconfig" <<<"$(git config --global --get-all include.path)"
+}
+
+# ~/.ssh/config stays a local file that starts by including the shared one, so
+# tools that edit it (they replace a symlink with a file) never touch the repo.
+# First, because an Include below a Match block only applies inside that block.
+ssh_include() { echo "Include \"$dotfiles/ssh/config\""; }
+
+include_ssh_config() {
+    local cfg="$HOME/.ssh/config" tmp
+    mkdir -p "$HOME/.ssh/config.d"
+    chmod 700 "$HOME/.ssh" "$HOME/.ssh/config.d"
+    [ -L "$cfg" ] && rm "$cfg"
+    # ssh refuses a config file that others can write to
+    chmod 600 "$dotfiles/ssh/config"
+    grep -qxF "$(ssh_include)" "$cfg" 2>/dev/null && return 0
+    tmp="$(mktemp "$HOME/.ssh/config.XXXXXX")"
+    { ssh_include; [ ! -s "$cfg" ] || { echo; cat "$cfg"; }; } >"$tmp"
+    chmod 600 "$tmp"
+    mv "$tmp" "$cfg"
+    echo "included ssh/config in ~/.ssh/config"
+}
+
 link_all() {
     local entry src dst
     for entry in "${links[@]}"; do
         read -r src dst <<<"$entry"
         link "$src" "$dst"
     done
-    chmod 600 "$dotfiles/ssh/config"
+    include_ssh_config
     # mise follows the link into the repo, which it doesn't trust by default
     if command -v mise >/dev/null; then mise trust --quiet "$dotfiles/mise/config.toml"; fi
 
     # ~/.gitconfig stays a local file that includes the shared config, so
     # `git config --global` never rewrites the repo (or breaks a symlink).
     [ -L "$HOME/.gitconfig" ] && rm "$HOME/.gitconfig"
-    git config --global --get-all include.path | grep -qxF "$dotfiles/git/gitconfig" ||
+    git_included ||
         git config --global --add include.path "$dotfiles/git/gitconfig"
 
     # Claude Code settings: shared part from the repo + ~/.claude/settings.private.json
@@ -125,8 +150,6 @@ link_all() {
     # machine-specific shell settings and secrets
     mkdir -p "$HOME/.shell"
     touch "$HOME/.shell/local"
-    # ssh hosts, included from ssh/config
-    mkdir -m 700 -p "$HOME/.ssh/config.d"
 }
 
 check() {
@@ -138,8 +161,10 @@ check() {
             status=1
         fi
     done
-    git config --global --get-all include.path | grep -qxF "$dotfiles/git/gitconfig" ||
+    git_included ||
         { echo "not included: git/gitconfig in ~/.gitconfig"; status=1; }
+    grep -qxF "$(ssh_include)" "$HOME/.ssh/config" 2>/dev/null ||
+        { echo "not included: ssh/config in ~/.ssh/config"; status=1; }
     [ $status -eq 0 ] && echo "all links in place"
     return $status
 }

@@ -1,3 +1,4 @@
+# Included from ~/.ssh/config, which stays a local file (see bootstrap.sh).
 # Hosts live in ~/.ssh/config.d/ (not in git), so the repo doesn't map out
-# servers and accounts. Copy them from the old Mac or Bitwarden.
+# servers and accounts. Copy them from the old machine or Bitwarden.
 Include config.d/*
