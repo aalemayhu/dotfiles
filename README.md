@@ -1,12 +1,12 @@
 # dotfiles
 
-My Mac setup: shell, git, Neovim, Ghostty, zellij, mise and Claude Code
+My Mac and Linux setup: shell, git, Neovim, Ghostty, zellij, mise and Claude Code
 config, plus a `Brewfile` with every app and CLI I use.
 
 Use this at your own risk and don't expect any support from me if you break
 your default setup.
 
-## New Mac
+## New machine
 
 ```sh
 git clone https://github.com/aalemayhu/dotfiles.git ~/src/github.com/aalemayhu/dotfiles
@@ -26,6 +26,7 @@ it: run `claude` in this directory and say "follow SETUP.md".
 | `make dump`  | Refresh the `Brewfile` after installing something new           |
 | `make check` | Show missing links and Brewfile entries that aren't installed   |
 | `make link`  | Recreate the symlinks only                                      |
+| `make lint`  | Run shellcheck over the scripts and shell config (also in CI)   |
 | `make fonts` | Install the fonts (Klee One, JetBrains Mono Nerd Font)          |
 | `make claude-save` | Copy Claude Code settings changes back into the repo     |
 
@@ -38,10 +39,13 @@ it: run `claude` in this directory and say "follow SETUP.md".
 | `nvim/`          | `~/.config/nvim`                                             |
 | `claude/`        | `~/.claude/` (CLAUDE.md, statusline, commands)               |
 | `ghostty/`, `zellij/`, `mise/` | `~/.config/…`                                  |
-| `ssh/config`     | `~/.ssh/config`                                              |
+| `ssh/config`     | included from `~/.ssh/config` (which stays a local file)     |
 
 Machine-specific settings and secrets go in `~/.shell/local` and
 `~/.gitconfig`, and ssh hosts in `~/.ssh/config.d/`, which are not in git.
+
+On Linux, install `build-essential curl git` (or your distro's equivalent)
+first; the macOS-only parts (casks, Xcode tooling) are skipped.
 
 `~/.claude/settings.json` is a regular file built by `bin/claude-settings`
 from `claude/settings.json` plus `~/.claude/settings.private.json`, which holds

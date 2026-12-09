@@ -1,4 +1,4 @@
-# New Mac checklist
+# New machine checklist
 
 Everything `./bootstrap.sh` can't do by itself. Work top to bottom; each step
 is safe to repeat. (Claude: do what you can from the terminal, and for steps
@@ -13,9 +13,9 @@ that need a GUI or a password, tell me exactly what to click or type.)
 
 2. Open Bitwarden (installed by the `Brewfile`) and sign in. The secrets below
    come from it.
-3. SSH: copy `~/.ssh/config.d/private` (the ssh hosts) from the old Mac or
+3. SSH: copy `~/.ssh/config.d/private` (the ssh hosts) from the old machine or
    Bitwarden.
-   GitHub: `gh auth login`, then `gh ssh-key add ~/.ssh/id_ed25519.pub --title "$(scutil --get ComputerName)"`.
+   GitHub: `gh auth login`, then `gh ssh-key add ~/.ssh/id_ed25519.pub --title "$(hostname -s)"`.
 4. Claude Code: run `claude` and log in. Plugins listed in
    `claude/settings.json` come from the marketplaces there; install any that
    are missing with `/plugin`. Recreate the graphify skill with
@@ -32,12 +32,12 @@ that need a GUI or a password, tell me exactly what to click or type.)
    . "$HOME/google-cloud-sdk/completion.bash.inc"
    ```
    and copy `~/.appstoreconnect/private_keys/AuthKey_*.p8` from Bitwarden.
-6. Mail: copy `~/.config/himalaya/config.toml` from the old Mac; its passwords
-   live in the Keychain (`security add-generic-password ...`).
-7. Grant Accessibility / Input Monitoring when asked: Raycast, Rectangle,
+6. Mail: copy `~/.config/himalaya/config.toml` from the old machine; on macOS
+   its passwords live in the Keychain (`security add-generic-password ...`).
+7. macOS: grant Accessibility / Input Monitoring when asked: Raycast, Rectangle,
    Hidden Bar. Raycast: import settings (Raycast →
    Settings → Advanced → Import) or sign in for cloud sync.
-8. Apps that are not in the `Brewfile` yet. Install by hand, or add a
+8. macOS: apps that are not in the `Brewfile` yet. Install by hand, or add a
    `cask "..."` line and run `brew bundle`:
    Claude, cmux, Google Chrome, Anki, AppCleaner, Cap, Zoom, NordVPN,
    Godot, DaVinci Resolve, Microsoft Edge, RØDE Central.
