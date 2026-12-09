@@ -10,6 +10,14 @@
         abbrev = 12
 [init]
         defaultBranch = main
+[commit]
+        # show the diff below the message while writing it
+        verbose = true
+[branch]
+        # most recently committed first
+        sort = -committerdate
+[column]
+        ui = auto
 [alias]
         ci = commit
         st = status
@@ -22,11 +30,6 @@
         forget = rm --cached
         unstage = reset HEAD --
         ll = !git --no-pager log -1 --pretty='tformat:%h (%s, %ad)' --date=short
-
-[color]
-        branch = auto
-        diff = auto
-        status = auto
 
 [color "branch"]
         current = yellow reverse
@@ -47,6 +50,8 @@
         # push the current branch to its upstream, creating it on first push
         default = simple
         autoSetupRemote = true
+        # annotated tags on the pushed commits go along
+        followTags = true
 [fetch]
         prune = true
 [pull]
@@ -72,6 +77,7 @@
         status = false
         branch = false
 [format]
+        # format-patch only; commits sign off through the gc shell alias
         signoff = true
 [advice]
         diverging = false
