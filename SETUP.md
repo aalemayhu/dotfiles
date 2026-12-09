@@ -16,6 +16,14 @@ that need a GUI or a password, tell me exactly what to click or type.)
 3. SSH: copy `~/.ssh/config.d/private` (the ssh hosts) from the old machine or
    Bitwarden.
    GitHub: `gh auth login`, then `gh ssh-key add ~/.ssh/id_ed25519.pub --title "$(hostname -s)"`.
+   Signed commits (per machine, once GitHub knows the key as a signing key):
+   ```sh
+   gh auth refresh -h github.com -s admin:ssh_signing_key
+   gh ssh-key add ~/.ssh/id_ed25519.pub --type signing --title "$(hostname -s)"
+   echo "$(git config user.email) $(cat ~/.ssh/id_ed25519.pub)" >> ~/.ssh/allowed_signers
+   git config --global commit.gpgsign true
+   git config --global tag.gpgsign true
+   ```
 4. Claude Code: run `claude` and log in. Plugins listed in
    `claude/settings.json` come from the marketplaces there; install any that
    are missing with `/plugin`. Recreate the graphify skill with
@@ -37,9 +45,9 @@ that need a GUI or a password, tell me exactly what to click or type.)
 7. macOS: grant Accessibility / Input Monitoring when asked: Raycast, Rectangle,
    Hidden Bar. Raycast: import settings (Raycast →
    Settings → Advanced → Import) or sign in for cloud sync.
-8. macOS: apps that are not in the `Brewfile` yet. Install by hand, or add a
-   `cask "..."` line and run `brew bundle`:
-   Claude, cmux, Google Chrome, Anki, AppCleaner, Cap, Zoom, NordVPN,
-   Godot, DaVinci Resolve, Microsoft Edge, RØDE Central.
+8. macOS: apps Homebrew can't install. By hand: DaVinci Resolve (no cask;
+   download from Blackmagic). On a Mac where the other apps were installed by
+   hand into `/Applications`, delete those copies first: the `Brewfile` puts
+   casks in `~/Applications` and would add a second one.
    App Store only (nothing installs these automatically, so no Apple ID
    prompts): Xcode, Developer, Kindle, Microsoft Office, OneDrive, RetroArch.

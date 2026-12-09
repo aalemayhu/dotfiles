@@ -29,8 +29,12 @@ brew "himalaya"
 brew "htop"
 # Lightweight and flexible command-line JSON processor
 brew "jq"
+# Syntax-highlighting pager for git and diff output
+brew "git-delta"
 # Simple terminal UI for git commands
 brew "lazygit"
+# Language Server for the Lua language
+brew "lua-language-server"
 # Publisher CLI tool for the Official Model Context Protocol (MCP) Registry
 brew "mcp-publisher"
 # Polyglot runtime manager (asdf rust clone)
@@ -69,6 +73,8 @@ brew "yt-dlp"
 brew "zellij"
 # Shell extension to navigate your filesystem faster
 brew "zoxide"
+# Python language server (the brew formula would bring its own node)
+uv "basedpyright"
 uv "graphifyy"
 uv "nwave-ai"
 
@@ -87,19 +93,41 @@ if OS.mac?
   brew "xcodegen"
   # Companion server for automating iOS Simulators
   brew "facebook/fb/idb-companion", trusted: true
+  # Flashcard program
+  cask "anki"
+  # Application uninstaller
+  cask "appcleaner"
   # Desktop password manager
   cask "bitwarden"
+  # Screen recording software
+  cask "cap"
+  # Anthropic's official Claude AI desktop app
+  cask "claude"
+  # Ghostty-based terminal with vertical tabs for AI coding agents
+  cask "cmux"
   cask "font-jetbrains-mono-nerd-font"
   # Terminal emulator that uses platform-native UI and GPU acceleration
   cask "ghostty"
+  # Game development engine
+  cask "godot"
+  # Web browser
+  cask "google-chrome"
   # Utility to hide menu bar items
   cask "hiddenbar"
+  # Web browser
+  cask "microsoft-edge"
+  # VPN client
+  cask "nordvpn"
   # Control your tools with a few keystrokes
   cask "raycast"
   # Move and resize windows using keyboard shortcuts or snap areas
   cask "rectangle"
+  # Companion app for RØDE microphones and interfaces
+  cask "rode-central"
   # Team communication and collaboration software
   cask "slack"
   # Native desktop client for WhatsApp
   cask "whatsapp"
+  # Video communication and virtual meeting platform
+  cask "zoom"
 end
