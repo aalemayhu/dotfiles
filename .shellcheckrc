@@ -1,0 +1,3 @@
+# The shell config sources files by their installed path (~/.shell/...), which
+# shellcheck cannot follow from the repo.
+disable=SC1090,SC1091

@@ -45,6 +45,8 @@ brew "postgresql@16", restart_service: :changed, link: true
 brew "postgresql@17", restart_service: :changed
 # Search tool like grep and The Silver Searcher
 brew "ripgrep"
+# Static analysis and lint tool, for (ba)sh scripts
+brew "shellcheck"
 # Launcher to analyze a project with SonarQube
 brew "sonar-scanner"
 # Cross-shell prompt for astronauts

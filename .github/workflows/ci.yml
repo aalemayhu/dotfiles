@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: make lint
+
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # the part of bootstrap that needs no Homebrew: links, includes, Claude settings
+      - name: link into a fresh home
+        run: |
+          ./bootstrap.sh link
+          ./bootstrap.sh check
+      - name: linking again changes nothing
+        run: |
+          ./bootstrap.sh link
+          ./bootstrap.sh check
+          test -z "$(find "$HOME" -maxdepth 3 -name '*.bak.*' -print -quit)"
