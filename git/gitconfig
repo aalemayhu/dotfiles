@@ -4,10 +4,27 @@
 [user]
         email = alexander@alemayhu.com
         name = Alexander Alemayhu
+        signingKey = ~/.ssh/id_ed25519.pub
 
 [core]
         editor = nvim
         abbrev = 12
+        # delta (Brewfile) when it is installed, less otherwise
+        pager = "if command -v delta >/dev/null; then delta; else less; fi"
+[interactive]
+        # the same coloring in `git add -p`
+        diffFilter = "if command -v delta >/dev/null; then delta --color-only; else cat; fi"
+[delta]
+        # n / N jump between files
+        navigate = true
+        line-numbers = true
+        hyperlinks = true
+[gpg]
+        # sign with the ssh key; switched on per machine once GitHub knows the
+        # key (SETUP.md): git config --global commit.gpgsign true
+        format = ssh
+[gpg "ssh"]
+        allowedSignersFile = ~/.ssh/allowed_signers
 [init]
         defaultBranch = main
 [commit]
