@@ -54,6 +54,11 @@ lazy.setup({
     },
     -- (playground is obsolete: use the built-in :InspectTree / :Inspect)
 
+    -- Language servers: server definitions for vim.lsp.enable (after/plugin/lsp.lua)
+    'neovim/nvim-lspconfig',
+    -- Completion; a release tag, so its prebuilt fuzzy matcher is downloaded
+    { 'saghen/blink.cmp', version = '1.*' },
+
     -- Render markdown (headings, tables, code blocks) in the buffer
     'MeanderingProgrammer/render-markdown.nvim',
 
