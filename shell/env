@@ -9,7 +9,7 @@ export LANG=en_US.UTF-8
 export LC_ALL=en_US.UTF-8
 
 # Homebrew: PATH, MANPATH and HOMEBREW_PREFIX
-for _brew in /opt/homebrew/bin/brew /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
+for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
     [ -x "$_brew" ] && { eval "$("$_brew" shellenv)"; break; }
 done
 unset _brew
@@ -20,3 +20,12 @@ export PATH="$HOME/.local/share/mise/shims:$PATH"
 
 # Own scripts, claude, nvim (~/.local/bin) and rustup (~/.cargo/bin)
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/Scripts:$PATH"
+
+# Keep the first of each PATH entry, so `reload` and nested shells don't grow it
+_path=
+IFS=: read -ra _dirs <<<"$PATH"
+for _dir in "${_dirs[@]}"; do
+    case ":$_path:" in *":$_dir:"*) ;; *) _path="${_path:+$_path:}$_dir" ;; esac
+done
+PATH="$_path"
+unset _path _dirs _dir

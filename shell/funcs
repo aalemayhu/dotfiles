@@ -9,31 +9,29 @@ gp() {
 # Clone a users repository, this depends on the current directory having the
 # correct username.
 gicp() {
-  GITHUB_USER=$(basename "$(pwd)")
-  GITHUB_PROJECT=$1
+  local user project="${1:?usage: gicp PROJECT}"
+  user=$(basename "$PWD")
 
-  echo "Will clone $GITHUB_PROJECT for $GITHUB_USER"
+  echo "Will clone $project for $user"
 
-  if [ ! -d "$GITHUB_PROJECT" ]; then
-    echo Cloning $GITHUB_PROJECT
-    git clone https://github.com/$GITHUB_USER/$GITHUB_PROJECT
+  if [ ! -d "$project" ]; then
+    echo "Cloning $project"
+    git clone "https://github.com/$user/$project"
   else
-    echo There seems to already be directory named $GITHUB_PROJECT
+    echo "There seems to already be directory named $project"
     echo Updating instead.
-    cd $GITHUB_PROJECT
-    git pull
-    cd ..
+    git -C "$project" pull
   fi
 }
 
 # Create mp3 file from youtube video.
 _onlymp3() {
-  yt-dlp --extract-audio --audio-format mp3 $1
+  yt-dlp --extract-audio --audio-format mp3 "$1"
 }
 
 # Only download mp4 files
 _onlymp4() {
-  yt-dlp -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best" $1
+  yt-dlp -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best" "$1"
 }
 
 # Clone a whole github organization into ./ORG.

@@ -12,7 +12,8 @@ HISTSIZE=100000
 HISTFILESIZE=100000
 HISTCONTROL=ignoreboth:erasedups
 shopt -s histappend
-PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+# (only once: `reload` sources this file again)
+[[ "${PROMPT_COMMAND:-}" == *"history -a"* ]] || PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
 
 shopt -s checkwinsize
 # bash 4+ only (macOS /bin/bash is 3.2, Homebrew's is current)
@@ -35,8 +36,7 @@ command -v zoxide >/dev/null && eval "$(zoxide init bash)"
 command -v starship >/dev/null && eval "$(starship init bash)"
 
 [ -f "$HOME/.shell/local" ] && . "$HOME/.shell/local"
-# vi:syntax=sh
-#
+
 # Every interactive terminal starts in its own zellij session with a random theme (see zr in
 # .funcs). Skipped inside zellij/tmux/nvim, over ssh, in IDE terminals, without zellij, or when
 # NO_ZELLIJ is set. Exiting zellij drops back to a plain shell; closing the terminal ends the session.
