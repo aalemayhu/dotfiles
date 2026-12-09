@@ -9,6 +9,18 @@
       "Bash(git *)",
       "Bash(himalaya *)"
     ],
+    "ask": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push --mirror*)",
+      "Bash(git push * --delete *)",
+      "Bash(gh repo delete*)",
+      "Bash(gh repo archive*)",
+      "Bash(gh secret delete*)",
+      "Bash(gh release delete*)"
+    ],
     "defaultMode": "auto"
   },
   "model": "opus",
@@ -18,7 +30,7 @@
   "hooks": {},
   "statusLine": {
     "type": "command",
-    "command": "bash \"/Users/a/.claude/statusline-command.sh\""
+    "command": "bash ~/.claude/statusline-command.sh"
   },
   "enabledPlugins": {
     "swift-lsp@claude-plugins-official": false,

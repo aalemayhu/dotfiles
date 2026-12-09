@@ -17,6 +17,7 @@ live="$HOME/.claude/settings.json"
 
 # Objects merge key by key, lists are joined, other values come from the
 # private file.
+# shellcheck disable=SC2016  # $a, $b are jq variables
 merge='def m($a; $b):
   if ($a|type) == "object" and ($b|type) == "object" then
     reduce (($a + $b) | keys_unsorted[]) as $k ({};
@@ -26,15 +27,22 @@ merge='def m($a; $b):
   else $b end;
 m(.[0]; .[1])'
 
-# The reverse: drop list entries and keys that come from the private file.
-strip='def s($a; $b):
+# The reverse: $a is the live file, $b the private one, $c the shared one as
+# it is now. List entries from the private file are dropped. A value the
+# private file overrides (a machine-specific PATH, say) keeps what the shared
+# file already has, so saving on one machine doesn't delete it for the others.
+# shellcheck disable=SC2016
+strip='def s($a; $b; $c):
   if ($a|type) == "object" and ($b|type) == "object" then
-    reduce ($a | keys_unsorted[]) as $k ({};
-      if ($b|has($k)) then (s($a[$k]; $b[$k]) as $v | if $v == null then . else .[$k] = $v end)
-      else .[$k] = $a[$k] end)
+    (if ($c|type) == "object" then $c else {} end) as $c
+    | reduce ($a | keys_unsorted[]) as $k ({};
+        if ($b|has($k)) then
+          (s($a[$k]; $b[$k]; $c[$k]) as $v
+           | if $v == null or ($v == {} and ($c|has($k)|not)) then . else .[$k] = $v end)
+        else .[$k] = $a[$k] end)
   elif ($a|type) == "array" and ($b|type) == "array" then $a - $b
-  else null end;
-s(.[0]; .[1])'
+  else $c end;
+s(.[0]; .[1]; .[2])'
 
 [ -f "$private" ] || echo '{}' >"$private"
 
@@ -47,7 +55,7 @@ case "${1:-}" in
         echo "wrote ~/.claude/settings.json"
         ;;
     save)
-        jq -s "$strip" "$live" "$private" >"$shared.tmp"
+        jq -s "$strip" "$live" "$private" "$shared" >"$shared.tmp"
         mv "$shared.tmp" "$shared"
         git -C "$dotfiles" diff --stat -- claude/settings.json
         ;;
