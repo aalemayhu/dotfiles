@@ -5,8 +5,10 @@
 export VISUAL=nvim
 export EDITOR=nvim
 
-# Keep Zellij's Unix sockets in a short path instead of macOS's long TMPDIR path.
-export ZELLIJ_SOCKET_DIR="/tmp/zellij-${UID}"
+# Keep Zellij's Unix sockets in a short path instead of macOS's long TMPDIR path,
+# and in a folder only this user can write to.
+export ZELLIJ_SOCKET_DIR="$HOME/.zellij-sock"
+[ -d "$ZELLIJ_SOCKET_DIR" ] || mkdir -m 700 "$ZELLIJ_SOCKET_DIR"
 
 export LANG=en_US.UTF-8
 export LC_ALL=en_US.UTF-8
