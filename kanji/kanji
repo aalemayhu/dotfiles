@@ -3,8 +3,8 @@
 # requires-python = ">=3.9"
 # dependencies = ["pillow"]
 # ///
-# A random JLPT N5 kanji, drawn big with its readings and meanings. Stays up until Enter.
-# KANJI_LEVEL picks another level (N4 ... N1).
+# A random JLPT N5 or N4 kanji, drawn big with its readings and meanings. Stays up until Enter.
+# KANJI_LEVEL picks other levels, comma-separated (N5 ... N1).
 # zellij shows it in a floating pane at startup and in each new tab (zellij/layouts/kanji.kdl).
 # Terminals with the kitty graphics protocol get a smooth image, others block art; KANJI_IMAGE=1/0
 # forces either. The ink is the terminal's own text color (asked with OSC 10), so it shows on any background.
@@ -142,9 +142,9 @@ def kitty(ch, font, cols, rows, text, ink):
 
 
 def main():
-    level = os.environ.get("KANJI_LEVEL", "N5")
+    level = os.environ.get("KANJI_LEVEL", "N5,N4")
     rows_ = [l.rstrip("\n").split("\t") for l in DATA.open(encoding="utf-8") if not l.startswith("#")]
-    pool = [r for r in rows_ if r[1] == level]
+    pool = [r for r in rows_ if r[1] in level.split(",")]
     if not pool:
         sys.exit(f"kanji: no kanji for level {level}")
     kanji, jlpt, strokes, on, kun, meanings = random.choice(pool)
