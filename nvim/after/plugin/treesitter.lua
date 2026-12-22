@@ -17,6 +17,17 @@ local ensure_installed = {
     'markdown_inline',
     'html',
     'yaml', -- frontmatter
+    -- frontend: .vue single-file components (injects html, css, typescript), .tsx, styles
+    'vue',
+    'tsx',
+    'css',
+    'scss',
+    'json',
+    -- devops
+    'dockerfile',
+    'hcl',
+    'terraform', -- also used for OpenTofu (.tf)
+    'bash',
 }
 ts.install(ensure_installed)
 
