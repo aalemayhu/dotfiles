@@ -15,7 +15,7 @@ alias gs='git status -s'
 # Show the commits for today
 alias heute='git shortlog --since=1day'
 # Pull in new changes from configuration files if any.
-alias reload='source ~/.bashrc'
+alias reload='NO_ZELLIJ=1 source ~/.bashrc'
 
 alias q='exit'
 alias dcc='curl https://dc.alemayhu.com/api/contributions | jq'

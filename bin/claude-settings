@@ -5,7 +5,8 @@
 # Claude Code can't read a second user-level file (autoMode only applies from
 # ~/.claude/settings.json), so the two are merged into a regular file.
 #
-#   bin/claude-settings build   write ~/.claude/settings.json from the two files
+#   bin/claude-settings link    initialize without replacing local changes
+#   bin/claude-settings build   rebuild explicitly, backing up changes
 #   bin/claude-settings save    copy changes Claude Code made (e.g. /config,
 #                               plugins) back to the repo, minus the private part
 set -euo pipefail
@@ -38,29 +39,59 @@ strip='def s($a; $b; $c):
     | reduce ($a | keys_unsorted[]) as $k ({};
         if ($b|has($k)) then
           (s($a[$k]; $b[$k]; $c[$k]) as $v
-           | if $v == null or ($v == {} and ($c|has($k)|not)) then . else .[$k] = $v end)
+           | if $v == null or (($v == {} or $v == []) and ($c|has($k)|not)) then . else .[$k] = $v end)
         else .[$k] = $a[$k] end)
-  elif ($a|type) == "array" and ($b|type) == "array" then $a - $b
+  elif ($a|type) == "array" and ($b|type) == "array" then
+    $a - ($b - (if ($c|type) == "array" then $c else [] end))
   else $c end;
 s(.[0]; .[1]; .[2])'
 
-[ -f "$private" ] || echo '{}' >"$private"
+# Slurping an empty file otherwise shifts the remaining inputs by one.
+validate() {
+    jq -es 'length == 1 and (.[0] | type == "object")' "$1" >/dev/null ||
+        { echo "Expected one JSON object in $1" >&2; exit 1; }
+}
+
+umask 077
+tmp=
+trap 'if [ -n "$tmp" ]; then rm -f "$tmp"; fi' EXIT
 
 case "${1:-}" in
-    build)
-        # replace an old symlink to the repo with a regular file
-        [ -L "$live" ] && rm "$live"
-        jq -s "$merge" "$shared" "$private" >"$live.tmp"
-        mv "$live.tmp" "$live"
+    link|build)
+        mkdir -p "$HOME/.claude"
+        validate "$shared"
+        if [ ! -e "$private" ] && [ ! -L "$private" ]; then
+            echo '{}' >"$private"
+        fi
+        validate "$private"
+        tmp="$(mktemp "$live.tmp.XXXXXX")"
+        jq -s "$merge" "$shared" "$private" >"$tmp"
+        if [ -e "$live" ] || [ -L "$live" ]; then
+            if [ -f "$live" ] && jq -es 'length == 2 and .[0] == .[1]' "$live" "$tmp" >/dev/null; then
+                [ -L "$live" ] || exit 0
+            elif [ "$1" = link ]; then
+                echo "Kept existing $live. Review changes before running bin/claude-settings build." >&2
+                exit 0
+            else
+                backup="$(mktemp "$live.bak.XXXXXX")"
+                cat "$live" >"$backup"
+                echo "Backed up $live to $backup"
+            fi
+        fi
+        mv "$tmp" "$live"
         echo "wrote ~/.claude/settings.json"
         ;;
     save)
-        jq -s "$strip" "$live" "$private" "$shared" >"$shared.tmp"
-        mv "$shared.tmp" "$shared"
+        validate "$live"
+        validate "$private"
+        validate "$shared"
+        tmp="$(mktemp "$shared.tmp.XXXXXX")"
+        jq -s "$strip" "$live" "$private" "$shared" >"$tmp"
+        mv "$tmp" "$shared"
         git -C "$dotfiles" diff --stat -- claude/settings.json
         ;;
     *)
-        echo "usage: $0 build|save" >&2
+        echo "usage: $0 link|build|save" >&2
         exit 2
         ;;
 esac

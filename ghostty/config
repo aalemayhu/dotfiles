@@ -1,5 +1,5 @@
 # Ghostty (https://ghostty.org/docs/config). `ghostty +show-config --default --docs`
 # lists every option.
 
-# macOS-only settings (Homebrew's bash instead of the 2007 /bin/bash); the file only exists there
+# Optional macOS settings
 config-file = ?config.mac

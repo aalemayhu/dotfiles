@@ -15,8 +15,13 @@ check:
 
 # shellcheck the scripts and the shell config (the sourced files have no shebang)
 lint:
+	shellcheck tests/*.sh
 	shellcheck bootstrap.sh bin/install_neovim.sh bin/claude-settings claude/statusline-command.sh
 	shellcheck --shell=bash shell/bashrc shell/bash_profile shell/env shell/aliases shell/funcs
+
+test:
+	bash tests/link.sh
+	bash tests/neovim.sh
 
 # Copy settings Claude Code changed (/config, plugins, ...) back into the repo
 claude-save:
@@ -39,4 +44,4 @@ dump:
 	{ sed -n '1,3p' Brewfile; brew bundle dump --file=- | grep -vE '^(npm|cargo|mas) '; } > Brewfile.new
 	@echo "Wrote Brewfile.new; merge it by hand, Brewfile keeps its 'if OS.mac?' block"
 
-.PHONY: install link fonts check lint claude-save update dump
+.PHONY: install link fonts check lint test claude-save update dump

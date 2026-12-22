@@ -45,8 +45,6 @@ brew "ncdu"
 brew "poppler"
 # Object-relational database system
 brew "postgresql@16", restart_service: :changed, link: true
-# Object-relational database system
-brew "postgresql@17", restart_service: :changed
 # Search tool like grep and The Silver Searcher
 brew "ripgrep"
 # Static analysis and lint tool, for (ba)sh scripts

@@ -60,15 +60,16 @@ install_zellij_autolock() {
     local version=0.3.0 sha=217e071b785981efda480b279d1a98e86da21971cf0bc7edd45f8b7c6359ab02
     local dst="$HOME/.config/zellij/plugins/zellij-autolock.wasm" tmp
     [ -f "$dst" ] && [ "$(sha256 "$dst")" = "$sha" ] && return
-    tmp="$(mktemp)"
-    curl -fsSL -o "$tmp" "https://github.com/fresh2dev/zellij-autolock/releases/download/$version/zellij-autolock.wasm"
+    mkdir -p "$(dirname "$dst")" || return 1
+    tmp="$(mktemp "$dst.XXXXXX")" || return 1
+    curl -fsSL -o "$tmp" "https://github.com/fresh2dev/zellij-autolock/releases/download/$version/zellij-autolock.wasm" ||
+        { rm -f "$tmp"; return 1; }
     if [ "$(sha256 "$tmp")" != "$sha" ]; then
         rm -f "$tmp"
         echo "zellij-autolock: checksum mismatch, not installed" >&2
         return 1
     fi
-    mkdir -p "$(dirname "$dst")"
-    mv "$tmp" "$dst"
+    mv "$tmp" "$dst" || { rm -f "$tmp"; return 1; }
     echo "installed zellij-autolock $version"
 }
 
@@ -77,15 +78,16 @@ install_klee_one() {
     local commit=a881eac792f94326957e5796541b99ac9e434a52 sha=b031ec426c23ca1143ef1f7d58bee7a79efe119ed654152f121c922202b303fd
     local dst="$HOME/.local/share/fonts/KleeOne-SemiBold.ttf" tmp
     [ -f "$dst" ] && [ "$(sha256 "$dst")" = "$sha" ] && return
-    tmp="$(mktemp)"
-    curl -fsSL -o "$tmp" "https://raw.githubusercontent.com/google/fonts/$commit/ofl/kleeone/KleeOne-SemiBold.ttf"
+    mkdir -p "$(dirname "$dst")" || return 1
+    tmp="$(mktemp "$dst.XXXXXX")" || return 1
+    curl -fsSL -o "$tmp" "https://raw.githubusercontent.com/google/fonts/$commit/ofl/kleeone/KleeOne-SemiBold.ttf" ||
+        { rm -f "$tmp"; return 1; }
     if [ "$(sha256 "$tmp")" != "$sha" ]; then
         rm -f "$tmp"
         echo "Klee One: checksum mismatch, not installed" >&2
         return 1
     fi
-    mkdir -p "$(dirname "$dst")"
-    mv "$tmp" "$dst"
+    mv "$tmp" "$dst" || { rm -f "$tmp"; return 1; }
     echo "installed Klee One"
 }
 
@@ -108,6 +110,45 @@ git_included() {
     grep -qxF "$dotfiles/git/gitconfig" <<<"$(git config --global --get-all include.path)"
 }
 
+# Keep unrelated symlinks as backups and retain their contents locally.
+# The old direct links to this repo need only the include.
+localize_config() {
+    local cfg="$1" shared="$2" tmp
+    [ -L "$cfg" ] || return 0
+    tmp="$(mktemp "$cfg.XXXXXX")"
+    if [ -f "$cfg" ] && [ ! "$cfg" -ef "$shared" ]; then
+        cat "$cfg" >"$tmp"
+    fi
+    ln -s "$(readlink "$cfg")" "$tmp.bak"
+    mv "$tmp" "$cfg"
+    echo "saved old link as $tmp.bak"
+}
+
+# Put shared defaults first, including on machines where we appended them
+# previously. Edit a copy so a parse error leaves the original alone.
+include_git_config() {
+    local cfg="$HOME/.gitconfig" shared="$dotfiles/git/gitconfig" tmp body
+    localize_config "$cfg" "$shared"
+    tmp="$(mktemp "$cfg.XXXXXX")"
+    body="$(mktemp "$cfg.XXXXXX")"
+    git config --file "$tmp" include.path "$shared"
+    if [ -f "$cfg" ]; then
+        cat "$cfg" >"$body"
+        if grep -qxF "$shared" <<<"$(git config --file "$body" --get-all include.path)"; then
+            git config --file "$body" --fixed-value --unset-all include.path "$shared"
+        fi
+        cat "$body" >>"$tmp"
+    fi
+    rm -f "$body"
+    git config --file "$tmp" --list >/dev/null
+    if cmp -s "$tmp" "$cfg"; then
+        rm -f "$tmp"
+    else
+        mv "$tmp" "$cfg"
+        echo "included git/gitconfig in ~/.gitconfig"
+    fi
+}
+
 # ~/.ssh/config stays a local file that starts by including the shared one, so
 # tools that edit it (they replace a symlink with a file) never touch the repo.
 # First, because an Include below a Match block only applies inside that block.
@@ -117,7 +158,7 @@ include_ssh_config() {
     local cfg="$HOME/.ssh/config" tmp
     mkdir -p "$HOME/.ssh/config.d"
     chmod 700 "$HOME/.ssh" "$HOME/.ssh/config.d"
-    [ -L "$cfg" ] && rm "$cfg"
+    localize_config "$cfg" "$dotfiles/ssh/config"
     # ssh refuses a config file that others can write to
     chmod 600 "$dotfiles/ssh/config"
     grep -qxF "$(ssh_include)" "$cfg" 2>/dev/null && return 0
@@ -140,16 +181,14 @@ link_all() {
 
     # ~/.gitconfig stays a local file that includes the shared config, so
     # `git config --global` never rewrites the repo (or breaks a symlink).
-    [ -L "$HOME/.gitconfig" ] && rm "$HOME/.gitconfig"
-    git_included ||
-        git config --global --add include.path "$dotfiles/git/gitconfig"
+    include_git_config
 
     # Claude Code settings: shared part from the repo + ~/.claude/settings.private.json
-    "$dotfiles/bin/claude-settings" build
+    "$dotfiles/bin/claude-settings" link
 
     # machine-specific shell settings and secrets
     mkdir -p "$HOME/.shell"
-    touch "$HOME/.shell/local"
+    (umask 077; touch "$HOME/.shell/local")
 }
 
 check() {
@@ -192,6 +231,7 @@ login_shell() {
 sudo_keepalive=
 keep_sudo() {
     sudo -v
+    trap drop_sudo EXIT
     while kill -0 "$$" 2>/dev/null; do sudo -n true; sleep 50; done >/dev/null 2>&1 &
     sudo_keepalive=$!
 }
@@ -238,14 +278,14 @@ install() {
         [ -n "$brew_bin" ] || { echo "Homebrew did not install, see above" >&2; exit 1; }
     fi
     eval "$("$brew_bin" shellenv)"
-    # one failed entry should not stop the rest
-    brew bundle --file="$dotfiles/Brewfile" || echo "brew bundle: some entries failed, see above"
+    local failures=()
+    brew bundle --file="$dotfiles/Brewfile" || failures+=("Homebrew")
     set_login_shell
     drop_sudo
 
     link_all
-    install_zellij_autolock || true
-    install_klee_one || true
+    install_zellij_autolock || failures+=("zellij-autolock")
+    install_klee_one || failures+=("Klee One")
 
     MISE_YES=1 mise install
 
@@ -257,6 +297,10 @@ install() {
         ssh-keygen -t ed25519 -C a@alemayhu.com -N '' -f "$HOME/.ssh/id_ed25519"
 
     echo
+    if [ ${#failures[@]} -gt 0 ]; then
+        echo "Setup incomplete. Failed installs: ${failures[*]}" >&2
+        return 1
+    fi
     echo "Done. The manual steps left are in SETUP.md."
 }
 

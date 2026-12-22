@@ -20,16 +20,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # the part of bootstrap that needs no Homebrew: links, includes, Claude settings
-      - name: link into a fresh home
-        run: |
-          ./bootstrap.sh link
-          ./bootstrap.sh check
-      - name: linking again changes nothing
-        run: |
-          # the first run moved the runner's own ~/.bashrc aside; a second must not back up anything
-          backups() { find "$HOME" -maxdepth 3 -name '*.bak.*' | sort; }
-          before="$(backups)"
-          ./bootstrap.sh link
-          ./bootstrap.sh check
-          test "$(backups)" = "$before"
+      - name: Offline bootstrap and upgrade regression tests
+        run: make test

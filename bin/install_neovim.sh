@@ -26,9 +26,30 @@ sha256() {
   else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
 
-# Download and extract in a fresh, empty directory.
-workdir="$(mktemp -d)"
-trap 'rm -rf "${workdir}"' EXIT
+# Stage on the destination filesystem so each directory move is a rename.
+mkdir -p "$prefix/opt" "$prefix/bin"
+target="$prefix/opt/$asset"
+launcher="$prefix/bin/nvim"
+if [ -d "$launcher" ] && [ ! -L "$launcher" ]; then
+  echo "$launcher is a directory" >&2
+  exit 1
+fi
+workdir="$(mktemp -d "$prefix/opt/.nvim.XXXXXXXX")"
+staged="$workdir/extract/$asset"
+swapping=false
+cleanup() {
+  if "$swapping"; then
+    # If restoring fails, leave the work directory intact for recovery.
+    if [ ! -e "$staged" ]; then
+      mv "$target" "$workdir/failed" || return 1
+    fi
+    if [ -e "$workdir/old" ] || [ -L "$workdir/old" ]; then
+      mv "$workdir/old" "$target" || return 1
+    fi
+  fi
+  rm -rf "$workdir"
+}
+trap cleanup EXIT
 tarball="${workdir}/${asset}.tar.gz"
 curl -fL --proto '=https' --tlsv1.2 -o "${tarball}" "${base_url}/${asset}.tar.gz"
 
@@ -49,19 +70,15 @@ fi
 
 mkdir "${workdir}/extract"
 tar -xzf "${tarball}" -C "${workdir}/extract"
-# Don't swap in a build that can't start.
-"${workdir}/extract/${asset}/bin/nvim" --version >/dev/null
+"$staged/bin/nvim" --version >/dev/null
 
-mkdir -p "${prefix}/opt" "${prefix}/bin"
-# Replace any previous install of this asset with the new one.
-old=
-if [ -d "${prefix}/opt/${asset}" ]; then
-  old="${prefix}/opt/${asset}.old.$$"
-  mv "${prefix}/opt/${asset}" "${old}"
+swapping=true
+if [ -e "$target" ] || [ -L "$target" ]; then
+  mv "$target" "$workdir/old"
 fi
-mv "${workdir}/extract/${asset}" "${prefix}/opt/${asset}"
-ln -sfn "${prefix}/opt/${asset}/bin/nvim" "${prefix}/bin/nvim"
-
-echo "Installed: $("${prefix}/bin/nvim" --version | head -1)"
-# The new one runs, so the previous install can go.
-[ -z "${old}" ] || rm -rf "${old}"
+mv "$staged" "$target"
+# Check the final location before replacing the launcher or discarding the backup.
+version="$("$target/bin/nvim" --version)"
+ln -sfn "$target/bin/nvim" "$launcher"
+swapping=false
+echo "Installed: ${version%%$'\n'*}"

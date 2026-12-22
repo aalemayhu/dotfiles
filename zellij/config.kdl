@@ -61,8 +61,8 @@ load_plugins {
 // zr (shell/funcs) picks a random theme per session; this is for plain `zellij`
 theme "pencil-light"
 
-// closing the terminal ends the session instead of leaving it detached
-on_force_close "quit"
+// Automatic sessions override this with --on-force-close quit in zr.
+on_force_close "detach"
 
 show_startup_tips false
 web_sharing "on"

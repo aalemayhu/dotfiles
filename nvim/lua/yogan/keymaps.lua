@@ -17,9 +17,9 @@ vim.keymap.set('n', 'n', 'nzzzv', { desc = 'Next search result' })
 vim.keymap.set('n', 'N', 'Nzzzv', { desc = 'Previous search result' })
 
 -- delete into blackhole register (keep current paste)
-vim.keymap.set({ 'n', 'v' }, '<leader>d', [['_d]], { desc = 'Delete (keep yank register)' })
+vim.keymap.set({ 'n', 'v' }, '<leader>d', [["_d]], { desc = 'Delete (keep yank register)' })
 -- copy to system clipboard (works magically from WSL to Windows)
-vim.keymap.set({ 'n', 'v' }, '<leader>y', [['+y]], { desc = 'Yank to system clipboard' })
+vim.keymap.set({ 'n', 'v' }, '<leader>y', [["+y]], { desc = 'Yank to system clipboard' })
 
 -- quickfix/location list: use the built-in ]q [q ]l [l
 

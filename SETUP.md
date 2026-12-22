@@ -51,3 +51,6 @@ that need a GUI or a password, tell me exactly what to click or type.)
    casks in `~/Applications` and would add a second one.
    App Store only (nothing installs these automatically, so no Apple ID
    prompts): Xcode, Developer, Kindle, Microsoft Office, OneDrive, RetroArch.
+9. Optional Rust development: install [rustup](https://rustup.rs/), select
+   the stable toolchain with `rustup default stable`, then run
+   `rustup component add rust-analyzer` for Neovim.

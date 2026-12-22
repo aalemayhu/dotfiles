@@ -111,7 +111,7 @@ def kitty(ch, font, cols, rows, text, ink):
     # cell height / width, from the pty's pixel size when the terminal reports it
     try:
         r_, c_, xpx, ypx = struct.unpack("HHHH", fcntl.ioctl(1, termios.TIOCGWINSZ, b"\0" * 8))
-        ratio = (ypx / r_) / (xpx / c_) if xpx and ypx else 2.1
+        ratio = (ypx / r_) / (xpx / c_) if r_ and c_ and xpx and ypx else 2.1
     except OSError:
         ratio = 2.1
     r = rows - len(text) - 3
@@ -119,6 +119,8 @@ def kitty(ch, font, cols, rows, text, ink):
     if c > cols - 4:
         c = cols - 4
         r = round(c / ratio)
+    if c < 1 or r < 1:
+        return "\n".join(centered(t, cols) for t in [ch, *text][:rows])
     top, left = max(0, (rows - r - 1 - len(text)) // 2), max(0, (cols - c) // 2)
 
     # the glyph centered on a transparent square PNG
