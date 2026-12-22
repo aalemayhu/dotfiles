@@ -21,6 +21,18 @@ vim.keymap.set({ 'n', 'v' }, '<leader>d', [["_d]], { desc = 'Delete (keep yank r
 -- copy to system clipboard (works magically from WSL to Windows)
 vim.keymap.set({ 'n', 'v' }, '<leader>y', [["+y]], { desc = 'Yank to system clipboard' })
 
+-- code (<leader>c…; <leader>cf is in conform.lua)
+-- replace current word under cursor (with live preview)
+vim.keymap.set(
+    'n',
+    '<leader>cs',
+    [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]],
+    { desc = 'Substitute word under cursor' }
+)
+
+-- make current file executable (shell scripts)
+vim.keymap.set('n', '<leader>cx', '<cmd>!chmod +x %:S<CR>', { silent = true, desc = 'Make file executable' })
+
 -- quickfix/location list: use the built-in ]q [q ]l [l
 
 -- Q is left alone: in nvim it replays the last recorded macro

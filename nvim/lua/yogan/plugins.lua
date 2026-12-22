@@ -35,6 +35,9 @@ lazy.setup({
     -- Git
     'lewis6991/gitsigns.nvim',
 
+    -- Automatically set indentation settings
+    'nmac427/guess-indent.nvim',
+
     -- Start screen
     { 'goolord/alpha-nvim', dependencies = { 'nvim-tree/nvim-web-devicons' } },
 
@@ -45,6 +48,9 @@ lazy.setup({
     { 'nvim-telescope/telescope.nvim', branch = 'master', dependencies = { 'nvim-lua/plenary.nvim' } },
     { 'nvim-telescope/telescope-fzf-native.nvim', build = 'make' },
 
+    -- Todo comments (highlighted, searchable with <leader>ft)
+    { 'folke/todo-comments.nvim', dependencies = 'nvim-lua/plenary.nvim' },
+
     -- Treesitter
     {
         'nvim-treesitter/nvim-treesitter',
@@ -53,11 +59,23 @@ lazy.setup({
         build = ':TSUpdate',
     },
     -- (playground is obsolete: use the built-in :InspectTree / :Inspect)
+    'nvim-treesitter/nvim-treesitter-context', -- keeps the enclosing function/class header on top
 
     -- Language servers: server definitions for vim.lsp.enable (after/plugin/lsp.lua)
     'neovim/nvim-lspconfig',
+    -- JSON schemas for jsonls / yamlls (package.json, tsconfig.json, CI files, ...)
+    'b0o/SchemaStore.nvim',
     -- Completion; a release tag, so its prebuilt fuzzy matcher is downloaded
     { 'saghen/blink.cmp', version = '1.*' },
+
+    -- Formatting (prettier, stylua, shfmt, ruff, ... falling back to the LSP)
+    'stevearc/conform.nvim',
+
+    -- Trouble: project wide diagnostics
+    { 'folke/trouble.nvim', dependencies = 'nvim-tree/nvim-web-devicons' },
+
+    -- Undo tree
+    'mbbill/undotree',
 
     -- Render markdown (headings, tables, code blocks) in the buffer
     'MeanderingProgrammer/render-markdown.nvim',
@@ -76,14 +94,16 @@ lazy.setup({
                 -- groups first, then single keys (the default puts groups last)
                 sort = { 'local', 'order', function(item) return item.group and 0 or 1 end, 'alphanum', 'mod' },
             }
-            -- group names also pick which-key's icons (ai, buffer, find, git, …)
+            -- group names also pick which-key's icons (ai, buffer, code, find, git, …)
             wk.add {
                 { '<leader>a', group = 'ai (claude)' },
                 { '<leader>b', group = 'buffers' },
+                { '<leader>c', group = 'code' },
                 { '<leader>f', group = 'find' },
                 { '<leader>g', group = 'git' },
                 { '<leader>j', group = 'jira' },
                 { '<leader>t', group = 'toggles' },
+                { '<leader>x', group = 'diagnostics (trouble)' },
             }
         end,
     },

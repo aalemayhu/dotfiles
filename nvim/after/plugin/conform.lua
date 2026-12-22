@@ -1,0 +1,60 @@
+-- Format on save with conform.nvim. A formatter that is not installed is skipped
+-- silently, so a fresh machine opens and saves files without errors.
+local ok, conform = pcall(require, 'conform')
+if not ok then return end
+
+-- prettierd keeps a daemon per project (fast); plain prettier is the fallback
+local prettier = { 'prettierd', 'prettier', stop_after_first = true }
+
+-- filetypes prettier owns: on save the LSP never formats these (see format_on_save)
+local prettier_fts = {}
+for _, ft in ipairs { 'javascript', 'typescript', 'javascriptreact', 'typescriptreact', 'vue', 'json', 'jsonc', 'yaml', 'markdown', 'css', 'scss', 'html' } do
+    prettier_fts[ft] = true
+end
+
+conform.setup {
+    formatters_by_ft = {
+        javascript = prettier,
+        typescript = prettier,
+        javascriptreact = prettier,
+        typescriptreact = prettier,
+        vue = prettier,
+        json = prettier,
+        jsonc = prettier,
+        yaml = prettier,
+        markdown = prettier,
+        css = prettier,
+        scss = prettier,
+        html = prettier,
+        rust = { 'rustfmt' },
+        sh = { 'shfmt' },
+        bash = { 'shfmt' },
+        python = { 'ruff_format' },
+        lua = { 'stylua' },
+    },
+    -- require_cwd: prettier runs only when a prettier config (.prettierrc*, prettier.config.*
+    -- or a "prettier" key in package.json) is found upward from the file. In a repo without
+    -- one nothing reformats web files on save, so no whole-file diffs in other people's code.
+    formatters = {
+        prettier = { require_cwd = true },
+        prettierd = { require_cwd = true },
+    },
+    -- format on save with whatever formatter is installed; <leader>tf toggles it
+    -- globally, :let b:disable_autoformat = 1 per buffer. Prettier filetypes never fall
+    -- back to the LSP on save (that is the whole-file rewrite above); other filetypes do.
+    -- timeout 3000: a cold prettierd start through the mise shim is slower than 1s.
+    -- quiet: no "formatter not found" notification when nothing is installed.
+    format_on_save = function(bufnr)
+        if vim.g.disable_autoformat or vim.b[bufnr].disable_autoformat then return end
+        local lsp_format = prettier_fts[vim.bo[bufnr].filetype] and 'never' or 'fallback'
+        return { timeout_ms = 3000, lsp_format = lsp_format, quiet = true }
+    end,
+}
+
+-- explicit user action: may use the LSP when no formatter applies
+vim.keymap.set('n', '<leader>cf', function() conform.format { lsp_format = 'fallback' } end, { desc = 'Format file' })
+
+vim.keymap.set('n', '<leader>tf', function()
+    vim.g.disable_autoformat = not vim.g.disable_autoformat
+    vim.notify('Format on save ' .. (vim.g.disable_autoformat and 'disabled' or 'enabled'))
+end, { desc = 'Toggle format on save' })
