@@ -54,3 +54,8 @@ that need a GUI or a password, tell me exactly what to click or type.)
 9. Optional Rust development: install [rustup](https://rustup.rs/), select
    the stable toolchain with `rustup default stable`, then run
    `rustup component add rust-analyzer` for Neovim.
+10. Docker Desktop (macOS, installed by the `Brewfile`): open it once to accept the
+    license. On Linux, Docker comes from the distro packages (`docker.io` or
+    `docker-ce`) and your user must be in the `docker` group; the Docker Desktop
+    cask is macOS only. AWS: `aws configure sso` signs the CLI in; `kubectl` and `tofu` need
+    no setup.

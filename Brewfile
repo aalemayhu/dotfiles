@@ -1,6 +1,8 @@
 # Everything Homebrew installs: `brew bundle` installs it, `make dump` refreshes
 # this file from the current machine. Runtimes and npm CLIs are in mise/config.toml.
 
+# Official Amazon AWS command-line interface
+brew "awscli"
 # Bourne-Again SHell, a UNIX command interpreter
 brew "bash"
 # Clone of cat(1) with syntax highlighting and Git integration
@@ -31,6 +33,8 @@ brew "htop"
 brew "jq"
 # Syntax-highlighting pager for git and diff output
 brew "git-delta"
+# Kubernetes command-line interface
+brew "kubernetes-cli"
 # Simple terminal UI for git commands
 brew "lazygit"
 # Language Server for the Lua language
@@ -41,6 +45,8 @@ brew "mcp-publisher"
 brew "mise"
 # NCurses Disk Usage
 brew "ncdu"
+# Drop-in replacement for Terraform. Infrastructure as Code Tool
+brew "opentofu"
 # PDF rendering library (based on the xpdf-3.0 code base)
 brew "poppler"
 # Object-relational database system
@@ -49,10 +55,14 @@ brew "postgresql@16", restart_service: :changed, link: true
 brew "ripgrep"
 # Static analysis and lint tool, for (ba)sh scripts
 brew "shellcheck"
+# Autoformat shell script source code
+brew "shfmt"
 # Launcher to analyze a project with SonarQube
 brew "sonar-scanner"
 # Cross-shell prompt for astronauts
 brew "starship"
+# Opinionated Lua code formatter
+brew "stylua"
 # Display directories as trees (with optional color/HTML output)
 brew "tree"
 # Parser generator tool
@@ -75,6 +85,8 @@ brew "zoxide"
 uv "basedpyright"
 uv "graphifyy"
 uv "nwave-ai"
+# Extremely fast Python linter and formatter, written in Rust
+uv "ruff"
 
 # macOS only: Xcode tooling, GUI apps
 if OS.mac?
@@ -103,6 +115,8 @@ if OS.mac?
   cask "claude"
   # Ghostty-based terminal with vertical tabs for AI coding agents
   cask "cmux"
+  # App to build and share containerised applications and microservices
+  cask "docker-desktop"
   cask "font-jetbrains-mono-nerd-font"
   # Terminal emulator that uses platform-native UI and GPU acceleration
   cask "ghostty"

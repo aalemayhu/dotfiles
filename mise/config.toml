@@ -12,6 +12,15 @@ bun = "latest"
 "npm:@2anki/cli" = { version = "latest", allow_low_downloads = true }
 "npm:typescript" = "latest"
 "npm:typescript-language-server" = "latest"
+# language servers for Neovim (after/plugin/lsp.lua only starts the ones that are installed)
+"npm:vscode-langservers-extracted" = "latest" # eslint, json, css and html servers
+"npm:yaml-language-server" = "latest"
+"npm:bash-language-server" = "latest"
+"npm:@vue/language-server" = "latest"
+"npm:@vtsls/language-server" = "latest" # TypeScript server for .vue files only (hosts @vue/typescript-plugin)
+# formatters for conform.nvim
+"npm:prettier" = "latest"
+"npm:@fsouza/prettierd" = "latest"
 
 [settings]
 # read .nvmrc / .node-version / .java-version files in projects
