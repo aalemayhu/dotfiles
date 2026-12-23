@@ -6,7 +6,7 @@
 -- a project root you trusted. Trust is stored in Neovim's own database (vim.secure,
 -- $XDG_STATE_HOME/nvim/trust), keyed by the project root (git root, else the file's folder).
 --
--- To trust a project: choose Trust at the prompt that appears on the first eslint/prettier
+-- To trust a project: type "trust" at the prompt that appears on the first eslint/prettier
 -- use in a project that has their config, or run :ProjectTrust. :ProjectDistrust revokes it, :ProjectTrustStatus shows the state.
 local M = {}
 
@@ -85,8 +85,14 @@ function M.ensure(root, on_trusted)
     vim.schedule(function()
         -- keys typed meanwhile must not answer the question
         while vim.fn.getchar(0) ~= 0 do end
+        -- a single-key answer could be hit by accident while typing; a typed word cannot
         local msg = "Run this project's own eslint and prettier (their configs and plugins are code from the repo)?\n" .. root
-        if vim.fn.confirm(msg, '&Not now\n&Trust', 1, 'Question') == 2 then
+        -- Ctrl-C raises "Keyboard interrupt"; Esc returns cancelreturn. Both mean not now.
+        local pok, answer = pcall(vim.fn.input, {
+            prompt = msg .. '\nType "trust" and Enter to allow, anything else to skip: ',
+            cancelreturn = '',
+        })
+        if pok and vim.trim(answer) == 'trust' then
             vim.secure.trust { action = 'allow', path = root }
             cache_stamp = nil
             vim.notify('Trusted ' .. root .. ': eslint starts now; save again to format.')

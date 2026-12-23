@@ -87,7 +87,11 @@ if has_trust and type(eslint_root_dir) == 'function' then
             ['eslint/confirmESLintExecution'] = function(_, result, ctx)
                 if not result then return end
                 local client = ctx and vim.lsp.get_client_by_id(ctx.client_id)
-                local ok = client ~= nil and trust.is_trusted(client.config.root_dir)
+                -- same rule as the start gate: trust is keyed by the git root, and eslint's
+                -- root may be a sub-package of it. vim.fs.root() starts at the path itself
+                -- when given a directory.
+                local root_dir = client and client.config.root_dir
+                local ok = root_dir ~= nil and trust.is_trusted(vim.fs.root(root_dir, '.git') or root_dir)
                 if ok and result.uri then
                     local file = vim.uri_to_fname(result.uri)
                     ok = trust.is_trusted(vim.fs.root(file, '.git') or vim.fs.dirname(file))
