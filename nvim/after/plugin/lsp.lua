@@ -32,6 +32,32 @@ vim.lsp.config('lua_ls', {
     },
 })
 
+-- ESLint loads the project's eslint.config.js and plugins, which is the project's code.
+-- It starts only in a trusted project (:ProjectTrust, see yogan/trust.lua), and always
+-- from the global server: lspconfig would prefer the repo's node_modules/.bin copy.
+local has_trust, trust = pcall(require, 'yogan.trust')
+local eslint_root_dir = vim.lsp.config.eslint and vim.lsp.config.eslint.root_dir
+if has_trust and type(eslint_root_dir) == 'function' then
+    vim.lsp.config('eslint', {
+        cmd = function(dispatchers)
+            return vim.lsp.rpc.start({ 'vscode-eslint-language-server', '--stdio' }, dispatchers)
+        end,
+        root_dir = function(bufnr, on_dir)
+            eslint_root_dir(bufnr, function(dir)
+                if trust.ensure_buf(bufnr) then on_dir(dir) end
+            end)
+        end,
+        handlers = {
+            -- lspconfig's handler approves every "run eslint here?" question. That is fine
+            -- now: the project is already trusted by the time the server is running.
+            ['eslint/confirmESLintExecution'] = function(_, result)
+                if not result then return end
+                return 4 -- approved
+            end,
+        },
+    })
+end
+
 -- keep the key order of the file (no "keys must be sorted" warnings)
 local yaml_settings = { keyOrdering = false }
 

@@ -3,6 +3,11 @@
 local ok, conform = pcall(require, 'conform')
 if not ok then return end
 
+local function trusted_project(_, ctx)
+    local ok_trust, trust = pcall(require, 'yogan.trust')
+    return ok_trust and trust.ensure_buf(ctx.buf)
+end
+
 -- prettierd keeps a daemon per project (fast); plain prettier is the fallback
 local prettier = { 'prettierd', 'prettier', stop_after_first = true }
 
@@ -35,9 +40,11 @@ conform.setup {
     -- require_cwd: prettier runs only when a prettier config (.prettierrc*, prettier.config.*
     -- or a "prettier" key in package.json) is found upward from the file. In a repo without
     -- one nothing reformats web files on save, so no whole-file diffs in other people's code.
+    -- condition: prettier loads the project's config, plugins and node_modules/.bin/prettier,
+    -- which is the project's code, so it runs only in a trusted project (yogan/trust.lua).
     formatters = {
-        prettier = { require_cwd = true },
-        prettierd = { require_cwd = true },
+        prettier = { require_cwd = true, condition = trusted_project },
+        prettierd = { require_cwd = true, condition = trusted_project },
     },
     -- format on save with whatever formatter is installed; <leader>tf toggles it
     -- globally, :let b:disable_autoformat = 1 per buffer. Prettier filetypes never fall

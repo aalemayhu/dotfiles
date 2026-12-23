@@ -59,3 +59,5 @@ that need a GUI or a password, tell me exactly what to click or type.)
     `docker-ce`) and your user must be in the `docker` group; the Docker Desktop
     cask is macOS only. AWS: `aws configure sso` signs the CLI in; `kubectl` and `tofu` need
     no setup.
+    Neovim: the first eslint or prettier use in a project asks to trust it, because
+    both run the project's own config code (`:ProjectTrust` / `:ProjectDistrust`).
