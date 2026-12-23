@@ -60,4 +60,4 @@ that need a GUI or a password, tell me exactly what to click or type.)
     cask is macOS only. AWS: `aws configure sso` signs the CLI in; `kubectl` and `tofu` need
     no setup.
     Neovim: the first eslint or prettier use in a project asks to trust it, because
-    both run the project's own config code (`:ProjectTrust` / `:ProjectDistrust`).
+    both run the project's own config code. "Not now" lasts one session (`:ProjectTrust` / `:ProjectDistrust`).

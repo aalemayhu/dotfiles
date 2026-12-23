@@ -6,12 +6,13 @@
 -- a project root you trusted. Trust is stored in Neovim's own database (vim.secure,
 -- $XDG_STATE_HOME/nvim/trust), keyed by the project root (git root, else the file's folder).
 --
--- To trust a project: answer the prompt that appears on the first eslint/prettier use, or
--- run :ProjectTrust. :ProjectDistrust revokes it, :ProjectTrustStatus shows the state.
+-- To trust a project: choose Trust at the prompt that appears on the first eslint/prettier
+-- use in a project that has their config, or run :ProjectTrust. :ProjectDistrust revokes it, :ProjectTrustStatus shows the state.
 local M = {}
 
-local cache = {} -- root -> boolean, cleared whenever trust changes
-local asked = {} -- roots the prompt was already shown for in this session
+local cache = {} -- realpath -> boolean, cleared whenever the trust file changes
+local cache_stamp -- mtime of the trust file when cache was filled
+local asked = {} -- roots already asked (or refused with "Not now") in this session
 
 ---@param bufnr integer
 ---@return string? root git root of the buffer's file, else its folder; nil for nameless buffers
@@ -21,17 +22,29 @@ function M.root(bufnr)
     return vim.fs.root(name, '.git') or vim.fs.dirname(name)
 end
 
+local function trust_file() return vim.fn.stdpath('state') .. '/trust' end
+
+local function stamp()
+    local st = vim.uv.fs_stat(trust_file())
+    return st and (st.mtime.sec .. '.' .. st.mtime.nsec) or ''
+end
+
 -- vim.secure.read() would prompt, so read the database file instead: a directory that
--- was allowed has the hash 'directory' (denied ones have '!').
+-- was allowed has the hash 'directory' (denied ones have '!'). The file is re-read when
+-- its mtime changes, so trust granted in another Neovim or with :trust is seen here too.
 ---@param root string?
 ---@return boolean
 function M.is_trusted(root)
     if not root then return false end
     local real = vim.uv.fs_realpath(root)
     if not real then return false end
+    local now = stamp()
+    if now ~= cache_stamp then
+        cache, cache_stamp = {}, now
+    end
     if cache[real] ~= nil then return cache[real] end
     local trusted = false
-    local f = io.open(vim.fn.stdpath('state') .. '/trust', 'r')
+    local f = io.open(trust_file(), 'r')
     if f then
         for line in f:lines() do
             local hash, path = line:match('^(%S+) (.+)$')
@@ -43,11 +56,18 @@ function M.is_trusted(root)
     return trusted
 end
 
--- Re-fire FileType for the loaded buffers of a project so vim.lsp.enable() attaches the
--- servers that were refused before, without reopening the files.
+---@param dir string
+---@param root string
+local function is_under(dir, root) return dir == root or vim.startswith(dir, root .. '/') end
+
+-- Re-fire FileType for the loaded buffers inside a trusted folder so vim.lsp.enable()
+-- attaches the servers that were refused before, without reopening the files.
 local function retrigger(root)
+    local real = vim.uv.fs_realpath(root)
     for _, b in ipairs(vim.api.nvim_list_bufs()) do
-        if vim.api.nvim_buf_is_loaded(b) and vim.bo[b].filetype ~= '' and M.root(b) == root then
+        local broot = vim.api.nvim_buf_is_loaded(b) and vim.bo[b].filetype ~= '' and M.root(b)
+        local breal = broot and vim.uv.fs_realpath(broot)
+        if real and breal and is_under(breal, real) then
             vim.api.nvim_exec_autocmds('FileType', { buffer = b })
         end
     end
@@ -63,19 +83,37 @@ function M.ensure(root, on_trusted)
     if #vim.api.nvim_list_uis() == 0 or asked[root] then return false end
     asked[root] = true
     vim.schedule(function()
-        if vim.secure.read(root) then
-            cache = {}
+        -- keys typed meanwhile must not answer the question
+        while vim.fn.getchar(0) ~= 0 do end
+        local msg = "Run this project's own eslint and prettier (their configs and plugins are code from the repo)?\n" .. root
+        if vim.fn.confirm(msg, '&Not now\n&Trust', 1, 'Question') == 2 then
+            vim.secure.trust { action = 'allow', path = root }
+            cache_stamp = nil
+            vim.notify('Trusted ' .. root .. ': eslint starts now; save again to format.')
             if on_trusted then on_trusted() end
+        else
+            -- never written to the database: "not now" lasts for this session only
+            vim.notify('Not trusted: ' .. root .. ' (:ProjectTrust to change)')
         end
     end)
     return false
 end
 
+-- The buffer's project root must be trusted; so must `extra` (the root eslint resolved, or
+-- the prettier config dir) when it lies outside that root.
 ---@param bufnr integer
+---@param extra? string
 ---@return boolean
-function M.ensure_buf(bufnr)
+function M.ensure_buf(bufnr, extra)
     local root = M.root(bufnr)
-    return M.ensure(root, function() retrigger(root) end)
+    if not root then return false end
+    local function retry() retrigger(root) end
+    if not M.ensure(root, retry) then return false end
+    local real, xreal = vim.uv.fs_realpath(root), extra and vim.uv.fs_realpath(extra)
+    if xreal and real and not is_under(xreal, real) then
+        return M.ensure(extra, function() retrigger(extra) retry() end)
+    end
+    return true
 end
 
 local function current_root()
@@ -88,7 +126,7 @@ vim.api.nvim_create_user_command('ProjectTrust', function()
     local root = current_root()
     if not root then return end
     vim.secure.trust { action = 'allow', path = root }
-    cache = {}
+    cache_stamp = nil
     vim.notify('Trusted ' .. root)
     retrigger(root)
 end, { desc = 'Trust this project (eslint, prettier may run its code)' })
@@ -97,13 +135,16 @@ vim.api.nvim_create_user_command('ProjectDistrust', function()
     local root = current_root()
     if not root then return end
     vim.secure.trust { action = 'remove', path = root }
-    cache = {}
+    cache_stamp = nil
     asked[root] = nil
+    local real = vim.uv.fs_realpath(root)
     for _, client in ipairs(vim.lsp.get_clients { name = 'eslint' }) do
-        local dir = client.config.root_dir
-        if dir and (dir == root or vim.startswith(dir, root .. '/')) then
-            client:stop()
+        local stop = client.config.root_dir and real and is_under(vim.uv.fs_realpath(client.config.root_dir) or '', real)
+        for buf in pairs(client.attached_buffers) do
+            local broot = M.root(buf)
+            if broot and vim.uv.fs_realpath(broot) == real then stop = true end
         end
+        if stop then client:stop() end
     end
     vim.notify('Distrusted ' .. root)
 end, { desc = 'Remove trust for this project, stop its eslint' })

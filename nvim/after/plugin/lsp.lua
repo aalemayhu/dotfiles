@@ -2,6 +2,11 @@
 -- itself starts them (vim.lsp.enable). The built-in keys apply: K hover,
 -- grn rename, gra code action, grr references, gri implementation, gO symbols,
 -- [d ]d diagnostics, <C-w>d diagnostic float, <C-]> definition.
+--
+-- Every server runs from a global binary, never from the opened repo: lspconfig's default
+-- cmd for jsonls, yamlls, cssls, html (and eslint, tsc) prefers <root>/node_modules/.bin/<bin>,
+-- which is code from a clone and would run just by opening a file. The fixed cmds below
+-- (and in the other entries) replace those.
 local servers = {
     -- name in nvim-lspconfig = the program it runs
     -- TypeScript 7's own server (tsc --lsp); mise/config.toml installs it globally.
@@ -10,8 +15,8 @@ local servers = {
     lua_ls = 'lua-language-server', -- Brewfile
     basedpyright = 'basedpyright-langserver', -- Brewfile (uv)
     rust_analyzer = 'rust-analyzer', -- rustup component add rust-analyzer
-    -- npm: vscode-langservers-extracted (mise/config.toml)
-    eslint = 'vscode-eslint-language-server',
+    -- npm: vscode-langservers-extracted (mise/config.toml); eslint is enabled separately
+    -- below, only behind the trust gate
     jsonls = 'vscode-json-language-server',
     cssls = 'vscode-css-language-server',
     html = 'vscode-html-language-server',
@@ -32,30 +37,73 @@ vim.lsp.config('lua_ls', {
     },
 })
 
+-- Global binaries only (see the note at the top): same server names, no node_modules lookup.
+for name, bin in pairs {
+    jsonls = 'vscode-json-language-server',
+    yamlls = 'yaml-language-server',
+    cssls = 'vscode-css-language-server',
+    html = 'vscode-html-language-server',
+} do
+    vim.lsp.config(name, { cmd = { bin, '--stdio' } })
+end
+
+-- tsc: the stock root_dir runs `<root>/node_modules/.bin/tsc --version` to probe candidates,
+-- i.e. repo code on open. This is its root logic (lockfile/.git markers, deno abort, cwd
+-- fallback) without that probe; the global TypeScript 7 tsc from mise is always used.
+vim.lsp.config('tsc', {
+    cmd = { 'tsc', '--lsp', '--stdio' },
+    root_dir = function(bufnr, on_dir)
+        local lockfiles = { 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lockb', 'bun.lock' }
+        local root_markers = vim.fn.has('nvim-0.11.3') == 1 and { lockfiles, { '.git' } }
+            or vim.list_extend(vim.deepcopy(lockfiles), { '.git' })
+        local deno_root = vim.fs.root(bufnr, { 'deno.json', 'deno.jsonc' })
+        local deno_lock_root = vim.fs.root(bufnr, { 'deno.lock' })
+        local project_root = vim.fs.root(bufnr, root_markers)
+        if deno_lock_root and (not project_root or #deno_lock_root > #project_root) then return end
+        if deno_root and (not project_root or #deno_root >= #project_root) then return end
+        on_dir(project_root or vim.fn.getcwd())
+    end,
+})
+
 -- ESLint loads the project's eslint.config.js and plugins, which is the project's code.
--- It starts only in a trusted project (:ProjectTrust, see yogan/trust.lua), and always
--- from the global server: lspconfig would prefer the repo's node_modules/.bin copy.
+-- It starts only in a trusted project (:ProjectTrust, see yogan/trust.lua) and fails closed:
+-- if the gate cannot be installed, eslint is not started at all.
 local has_trust, trust = pcall(require, 'yogan.trust')
 local eslint_root_dir = vim.lsp.config.eslint and vim.lsp.config.eslint.root_dir
+local eslint_gated = false
 if has_trust and type(eslint_root_dir) == 'function' then
     vim.lsp.config('eslint', {
-        cmd = function(dispatchers)
-            return vim.lsp.rpc.start({ 'vscode-eslint-language-server', '--stdio' }, dispatchers)
-        end,
+        cmd = { 'vscode-eslint-language-server', '--stdio' },
         root_dir = function(bufnr, on_dir)
             eslint_root_dir(bufnr, function(dir)
-                if trust.ensure_buf(bufnr) then on_dir(dir) end
+                -- trust is keyed by path: the buffer's own root and the root eslint picked
+                -- (a lockfile above the git root, say) both have to be trusted
+                if trust.ensure_buf(bufnr, dir) then on_dir(dir) end
             end)
         end,
         handlers = {
-            -- lspconfig's handler approves every "run eslint here?" question. That is fine
-            -- now: the project is already trusted by the time the server is running.
-            ['eslint/confirmESLintExecution'] = function(_, result)
+            -- lspconfig approves every "run eslint here?" question. Answer from the trust
+            -- database instead. Values (vscode-eslint): 1 deny, 2 pending, 3 disabled, 4 approved.
+            ['eslint/confirmESLintExecution'] = function(_, result, ctx)
                 if not result then return end
-                return 4 -- approved
+                local client = ctx and vim.lsp.get_client_by_id(ctx.client_id)
+                local ok = client ~= nil and trust.is_trusted(client.config.root_dir)
+                if ok and result.uri then
+                    local file = vim.uri_to_fname(result.uri)
+                    ok = trust.is_trusted(vim.fs.root(file, '.git') or vim.fs.dirname(file))
+                end
+                return ok and 4 or 1
             end,
         },
     })
+    eslint_gated = true
+end
+if vim.fn.executable('vscode-eslint-language-server') == 1 then
+    if eslint_gated then
+        vim.lsp.enable('eslint')
+    else
+        vim.notify('eslint not started: trust gate unavailable', vim.log.levels.WARN)
+    end
 end
 
 -- keep the key order of the file (no "keys must be sorted" warnings)

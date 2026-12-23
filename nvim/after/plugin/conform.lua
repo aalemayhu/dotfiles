@@ -3,9 +3,16 @@
 local ok, conform = pcall(require, 'conform')
 if not ok then return end
 
-local function trusted_project(_, ctx)
+-- Runs before require_cwd, so work out the formatter's own cwd first (the dir holding a
+-- prettier config): with none, prettier will not run and nobody should be asked about it.
+-- Otherwise the buffer's project must be trusted, and so must the config dir when it lies
+-- outside that project (its config and plugins load from there).
+local function trusted_project(self, ctx)
+    local prettier_cwd = require('conform.formatters.prettierd').cwd(self, ctx)
+    if not prettier_cwd then return false end
     local ok_trust, trust = pcall(require, 'yogan.trust')
-    return ok_trust and trust.ensure_buf(ctx.buf)
+    if not ok_trust then return false end
+    return trust.ensure_buf(ctx.buf, prettier_cwd)
 end
 
 -- prettierd keeps a daemon per project (fast); plain prettier is the fallback
@@ -42,9 +49,12 @@ conform.setup {
     -- one nothing reformats web files on save, so no whole-file diffs in other people's code.
     -- condition: prettier loads the project's config, plugins and node_modules/.bin/prettier,
     -- which is the project's code, so it runs only in a trusted project (yogan/trust.lua).
+    -- command: conform prefers <project>/node_modules/.bin/<name>; the global binary is used
+    -- instead, so the clone's own executable is never launched (prettier still loads the
+    -- project's config and plugins, which is what the trust check above is for).
     formatters = {
-        prettier = { require_cwd = true, condition = trusted_project },
-        prettierd = { require_cwd = true, condition = trusted_project },
+        prettier = { command = 'prettier', require_cwd = true, condition = trusted_project },
+        prettierd = { command = 'prettierd', require_cwd = true, condition = trusted_project },
     },
     -- format on save with whatever formatter is installed; <leader>tf toggles it
     -- globally, :let b:disable_autoformat = 1 per buffer. Prettier filetypes never fall
