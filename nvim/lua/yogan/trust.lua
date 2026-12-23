@@ -86,10 +86,10 @@ function M.ensure(root, on_trusted)
         -- keys typed meanwhile must not answer the question
         while vim.fn.getchar(0) ~= 0 do end
         -- a single-key answer could be hit by accident while typing; a typed word cannot
-        local msg = "Run this project's own eslint and prettier (their configs and plugins are code from the repo)?\n" .. root
+        -- one line on purpose: a multi-line input() prompt loses its first lines on redraw
         -- Ctrl-C raises "Keyboard interrupt"; Esc returns cancelreturn. Both mean not now.
         local pok, answer = pcall(vim.fn.input, {
-            prompt = msg .. '\nType "trust" and Enter to allow, anything else to skip: ',
+            prompt = 'Run eslint/prettier code from ' .. root .. '? Type "trust" + Enter to allow: ',
             cancelreturn = '',
         })
         if pok and vim.trim(answer) == 'trust' then
